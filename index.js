@@ -1,4 +1,4 @@
-let items = [
+const items = [
 	"Сделать проектную работу",
 	"Полить цветы",
 	"Пройти туториал по Реакту",
@@ -8,16 +8,19 @@ let items = [
 ];
 
 const storageKey = "tasks";
-
 const listElement = document.querySelector(".to-do__list");
 const formElement = document.querySelector(".to-do__form");
 const inputElement = document.querySelector(".to-do__input");
 
 function loadTasks() {
-	const savedTasks = localStorage.getItem(storageKey);
+	try {
+		const savedTasks = localStorage.getItem(storageKey);
 
-	if (savedTasks) {
-		return JSON.parse(savedTasks);
+		if (savedTasks) {
+			return JSON.parse(savedTasks);
+		}
+	} catch {
+		return items;
 	}
 
 	return items;
@@ -36,8 +39,8 @@ function createItem(item) {
 	deleteButton.addEventListener("click", function () {
 		clone.remove();
 
-		items = getTasksFromDOM();
-		saveTasks(items);
+		const currentTasks = getTasksFromDOM();
+		saveTasks(currentTasks);
 	});
 
 	duplicateButton.addEventListener("click", function () {
@@ -46,8 +49,8 @@ function createItem(item) {
 
 		listElement.prepend(newItem);
 
-		items = getTasksFromDOM();
-		saveTasks(items);
+		const currentTasks = getTasksFromDOM();
+		saveTasks(currentTasks);
 	});
 
 	editButton.addEventListener("click", function () {
@@ -55,11 +58,26 @@ function createItem(item) {
 		textElement.focus();
 	});
 
+	textElement.addEventListener("keydown", function (evt) {
+		if (evt.key === "Enter") {
+			evt.preventDefault();
+			textElement.blur();
+		}
+	});
+
 	textElement.addEventListener("blur", function () {
 		textElement.setAttribute("contenteditable", "false");
 
-		items = getTasksFromDOM();
-		saveTasks(items);
+		const editedText = textElement.textContent.trim();
+
+		if (!editedText) {
+			textElement.textContent = item;
+		} else {
+			textElement.textContent = editedText;
+		}
+
+		const currentTasks = getTasksFromDOM();
+		saveTasks(currentTasks);
 	});
 
 	return clone;
@@ -82,17 +100,23 @@ function saveTasks(tasks) {
 
 formElement.addEventListener("submit", function (evt) {
 	evt.preventDefault();
-	const itemText = inputElement.value;
+
+	const itemText = inputElement.value.trim();
+
+	if (!itemText) {
+		return;
+	}
+
 	const newItem = createItem(itemText);
 	listElement.prepend(newItem);
-	items = getTasksFromDOM();
-	saveTasks(items);
+
+	const currentTasks = getTasksFromDOM();
+	saveTasks(currentTasks);
+
 	inputElement.value = "";
 });
 
-items = loadTasks();
-
-items.forEach(function (item) {
+loadTasks().forEach(function (item) {
 	const newItem = createItem(item);
 	listElement.append(newItem);
 });
