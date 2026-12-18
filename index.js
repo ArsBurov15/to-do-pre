@@ -17,7 +17,10 @@ function loadTasks() {
 		const savedTasks = localStorage.getItem(storageKey);
 
 		if (savedTasks) {
-			return JSON.parse(savedTasks);
+			const parsedTasks = JSON.parse(savedTasks);
+			if (Array.isArray(parsedTasks)) {
+				return parsedTasks;
+			}
 		}
 	} catch {
 		return items;
@@ -34,13 +37,12 @@ function createItem(item) {
 	const duplicateButton = clone.querySelector(".to-do__item-button_type_duplicate");
 	const editButton = clone.querySelector(".to-do__item-button_type_edit");
 
-	textElement.textContent = item;
+	let currentText = item;
+	textElement.textContent = currentText;
 
 	deleteButton.addEventListener("click", function () {
 		clone.remove();
-
-		const currentTasks = getTasksFromDOM();
-		saveTasks(currentTasks);
+		syncTasks();
 	});
 
 	duplicateButton.addEventListener("click", function () {
@@ -48,9 +50,7 @@ function createItem(item) {
 		const newItem = createItem(itemName);
 
 		listElement.prepend(newItem);
-
-		const currentTasks = getTasksFromDOM();
-		saveTasks(currentTasks);
+		syncTasks();
 	});
 
 	editButton.addEventListener("click", function () {
@@ -71,13 +71,13 @@ function createItem(item) {
 		const editedText = textElement.textContent.trim();
 
 		if (!editedText) {
-			textElement.textContent = item;
+			textElement.textContent = currentText;
 		} else {
-			textElement.textContent = editedText;
+			currentText = editedText;
+			textElement.textContent = currentText;
 		}
 
-		const currentTasks = getTasksFromDOM();
-		saveTasks(currentTasks);
+		syncTasks();
 	});
 
 	return clone;
@@ -98,6 +98,10 @@ function saveTasks(tasks) {
 	localStorage.setItem(storageKey, JSON.stringify(tasks));
 }
 
+function syncTasks() {
+	saveTasks(getTasksFromDOM());
+}
+
 formElement.addEventListener("submit", function (evt) {
 	evt.preventDefault();
 
@@ -110,8 +114,7 @@ formElement.addEventListener("submit", function (evt) {
 	const newItem = createItem(itemText);
 	listElement.prepend(newItem);
 
-	const currentTasks = getTasksFromDOM();
-	saveTasks(currentTasks);
+	syncTasks();
 
 	inputElement.value = "";
 });
